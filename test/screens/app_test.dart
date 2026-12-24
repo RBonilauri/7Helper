@@ -56,18 +56,11 @@ void main() {
     await t.tap(find.text('Compter les points'));
     await t.pumpAndSettle();
 
-    expect(find.text('Conflits militaires'), findsOneWidget);
-    await t.tap(
-      find.bySemanticsLabel('Conflits militaires, Joueur 1, ajouter 1'),
-    );
+    expect(find.text('Merveille'), findsOneWidget);
+    await t.tap(find.bySemanticsLabel('Merveille, Joueur 1, ajouter 1'));
     await t.pump();
-    // Saisie au clavier en touchant la valeur.
-    await t.tap(
-      find.bySemanticsLabel(RegExp('^Conflits militaires, Joueur 2 : 0')),
-    );
-    await t.pumpAndSettle();
-    await t.enterText(find.byType(TextField), '18');
-    await t.tap(find.text('Valider'));
+    // Saisie au clavier dans le champ du deuxième joueur.
+    await t.enterText(find.byType(TextField).at(1), '18');
     await t.pumpAndSettle();
     expect(find.text('18 au total'), findsOneWidget);
     expect(store.draft, isNotNull);
@@ -82,6 +75,10 @@ void main() {
     expect(find.text('17 points devant Joueur 1'), findsOneWidget);
     await t.tap(find.text('Enregistrer la partie'));
     await t.pumpAndSettle();
+    await t.enterText(find.byType(TextField), 'Première avec Leaders');
+    await t.tap(find.text('Enregistrer'));
+    await t.pumpAndSettle();
+    expect(store.games.single.note, 'Première avec Leaders');
 
     expect(store.draft, isNull);
     expect(store.games.single.expansions, {Expansion.leaders});
@@ -105,6 +102,75 @@ void main() {
     expect(find.text('Victoire militaire de Alex'), findsOneWidget);
     expect(outcomeOf(g).winners, [1]);
   });
+
+  testWidgets('champ : vide vaut 0, limites tenues, plus et moins suivent', (
+    t,
+  ) async {
+    size(t, 390, 844);
+    final g = seven();
+    await t.pumpWidget(
+      MaterialApp(home: ScoreScreen(await phone(FakeServer()), g)),
+    );
+    final field = find.byType(TextField).first;
+    int value() => g.players.first[Category.wonder];
+    await t.enterText(field, '');
+    await t.pump();
+    expect(value(), 0);
+    await t.enterText(field, '999');
+    await t.pump();
+    expect(value(), 199);
+    await t.enterText(field, '12');
+    await t.pump();
+    await t.tap(
+      find.bySemanticsLabel('Merveille, Prénom très long 0, retirer 1'),
+    );
+    await t.pump();
+    expect(value(), 11);
+    expect(t.widget<TextField>(field).controller!.text, '11');
+  });
+
+  testWidgets('quitter une partie demande confirmation', (t) async {
+    size(t, 390, 844);
+    final store = await phone(FakeServer());
+    await store.save(sample('ancienne'));
+    store.saveDraft(sample('en cours'));
+    await t.pumpWidget(HelperApp(store, updater()));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Reprendre : Duel'));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Quitter la partie'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Annuler'));
+    await t.pumpAndSettle();
+    expect(store.draft, isNotNull);
+    await t.tap(find.byTooltip('Quitter la partie'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Quitter'));
+    await t.pumpAndSettle();
+    expect(store.draft, isNull);
+    expect(store.games.single.id, 'ancienne');
+    expect(find.text('Compter un duel'), findsOneWidget);
+  });
+
+  testWidgets(
+    'clavier ouvert sur un petit écran : les champs restent visibles',
+    (t) async {
+      size(t, 360, 640);
+      t.view.viewInsets = const FakeViewPadding(bottom: 280);
+      final store = await phone(FakeServer());
+      final d = sample('d')..expansions.addAll(Expansion.of(GameKind.duel));
+      for (final s in [
+        ScoreScreen(store, seven(), initial: 1),
+        ScoreScreen(store, seven(), initial: 5),
+        DuelScreen(store, d),
+      ]) {
+        await t.pumpWidget(MaterialApp(key: UniqueKey(), home: s));
+        await t.pumpAndSettle();
+        expect(t.takeException(), isNull);
+        expect(t.getRect(find.byType(TextField).first).bottom, lessThan(360));
+      }
+    },
+  );
 
   testWidgets('mauvais code expliqué, bon code accepté', (t) async {
     size(t, 390, 844);
@@ -187,6 +253,7 @@ void main() {
         SetupScreen(store, GameKind.duel),
         ScoreScreen(store, seven()),
         ScoreScreen(store, seven(), initial: science),
+        ScoreScreen(store, seven(), initial: 1),
         DuelScreen(store, d),
         ResultScreen(store, seven(), saved: false),
         ResultScreen(store, d, saved: true),

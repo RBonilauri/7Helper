@@ -6,7 +6,7 @@ Compteur de points pour 7 Wonders et 7 Wonders Duel, partagé entre les membres 
 - **Duel** : piste militaire, victoires immédiates. Extensions à cocher : Panthéon, Agora.
 - Marche sans réseau. Les parties partent vers le groupe dès que le réseau revient.
 
-Pour saisir vite un score, touche le nombre : le clavier s'ouvre. Garder le doigt sur + ou − fait défiler.
+Pour saisir vite un score, touche le champ : le clavier numérique s'ouvre. Garder le doigt sur + ou − fait défiler.
 
 ## Installer l'app
 

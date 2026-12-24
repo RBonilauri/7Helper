@@ -48,14 +48,14 @@ enum Category {
     'Trésor',
     Color(0xFF85530A),
     Glyph.coin,
-    'Entre tes pièces : 3 pièces valent 1 point.',
+    '3 pièces valent 1 point. Les dettes éventuelles sont retirées.',
   ),
   debts(
     'Dettes',
     'Dettes',
     Color(0xFF5A5148),
     Glyph.debt,
-    'Entre la valeur de tes jetons Dette : elle sera retirée du total.',
+    'Saisies sur la page Trésor.',
   ),
   wonder(
     'Merveille',
@@ -111,7 +111,7 @@ enum Category {
     'Édifices',
     Color(0xFF8A3F5C),
     Glyph.arch,
-    'Pions Participation moins jetons Dette de l’extension. Le total peut être négatif.',
+    'Les points de tes pions Participation. Les jetons Dette se comptent avec le trésor.',
     min: -99,
   ),
   science(
@@ -119,7 +119,7 @@ enum Category {
     'Sciences',
     Color(0xFF23602F),
     Glyph.compass,
-    'Compte tes symboles, le calcul se fait seul. Place tes jokers sur le symbole de ton choix.',
+    'Chaque symbole compte au carré, plus 7 points par trio différent. Un joker prend le symbole de ton choix.',
   ),
   progress(
     'Progrès',
@@ -171,20 +171,20 @@ enum Category {
 
   static List<Category> forGame(GameKind kind, Set<Expansion> ext) =>
       switch (kind) {
+        // Ordre demandé par Pickles pour la saisie.
         GameKind.wonders => [
-          military,
-          if (ext.contains(Expansion.armada)) naval,
-          treasury,
-          if (ext.contains(Expansion.cities)) debts,
           wonder,
+          treasury,
+          military,
           civil,
           trade,
+          science,
           guild,
-          if (ext.contains(Expansion.leaders)) leaders,
           if (ext.contains(Expansion.cities)) cities,
+          if (ext.contains(Expansion.leaders)) leaders,
+          if (ext.contains(Expansion.armada)) naval,
           if (ext.contains(Expansion.armada)) islands,
           if (ext.contains(Expansion.edifice)) edifice,
-          science,
         ],
         // Avec Panthéon, les Grands Temples remplacent les Guildes.
         GameKind.duel => [

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:helper7/data/store.dart';
 import 'package:helper7/domain/categories.dart';
 import 'package:helper7/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -114,8 +115,8 @@ class ScoreStepper extends StatelessWidget {
     this.fill = C.lapis,
     this.line = C.ink,
     this.size = 48,
-    this.valueWidth = 56,
-    this.fontSize = 32,
+    this.valueWidth = 58,
+    this.fontSize = 26,
     super.key,
   });
 
@@ -130,15 +131,6 @@ class ScoreStepper extends StatelessWidget {
   final double valueWidth;
   final double fontSize;
 
-  Future<void> _type(BuildContext context) async {
-    final n = await showDialog<int>(
-      context: context,
-      builder: (_) =>
-          _NumberDialog(label: label, value: value, min: min, max: max),
-    );
-    if (n != null) onChanged(n);
-  }
-
   @override
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
@@ -151,27 +143,17 @@ class ScoreStepper extends StatelessWidget {
         enabled: value > min,
         onStep: () => onChanged(value - 1),
       ),
-      Semantics(
-        button: true,
-        label: '$label : ${signed(value)}. Toucher pour saisir.',
-        excludeSemantics: true,
-        child: InkWell(
-          onTap: () => _type(context),
-          child: SizedBox(
-            width: valueWidth,
-            height: size,
-            child: Center(
-              child: FittedBox(
-                child: Text(
-                  signed(value),
-                  style: display.copyWith(
-                    fontSize: fontSize,
-                    fontFeatures: const [FontFeature.liningFigures()],
-                  ),
-                ),
-              ),
-            ),
-          ),
+      Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: NumberField(
+          label: label,
+          value: value,
+          min: min,
+          max: max,
+          width: valueWidth,
+          height: size,
+          fontSize: fontSize,
+          onChanged: onChanged,
         ),
       ),
       _Repeat(
@@ -256,6 +238,8 @@ class _RepeatState extends State<_Repeat> {
             ),
             child: InkWell(
               borderRadius: BorderRadius.circular(4),
+              // « Suivant » sur le clavier saute au champ d'après.
+              canRequestFocus: false,
               onTap: widget.enabled
                   ? () {
                       unawaited(HapticFeedback.selectionClick());
@@ -285,72 +269,138 @@ class _RepeatState extends State<_Repeat> {
   }
 }
 
-class _NumberDialog extends StatefulWidget {
+/// Champ qui ouvre le clavier numérique. Le nombre est pris en compte à chaque
+/// frappe ; un champ vide vaut 0.
+class NumberField extends StatefulWidget {
   const new({
     required this.label,
     required this.value,
     required this.min,
     required this.max,
+    required this.width,
+    required this.height,
+    required this.fontSize,
+    required this.onChanged,
+    super.key,
   });
   final String label;
   final int value;
   final int min;
   final int max;
+  final double width;
+  final double height;
+  final double fontSize;
+  final ValueChanged<int> onChanged;
 
   @override
-  State<_NumberDialog> createState() => _NumberDialogState();
+  State<NumberField> createState() => _NumberFieldState();
 }
 
-class _NumberDialogState extends State<_NumberDialog> {
+class _NumberFieldState extends State<NumberField> {
   late final _text = TextEditingController(text: '${widget.value}');
-  String? _error;
+  final _focus = FocusNode();
+
+  int get _typed => int.tryParse(_text.text) ?? 0;
 
   @override
   void initState() {
     super.initState();
-    _text.selection = TextSelection(
-      baseOffset: 0,
-      extentOffset: _text.text.length,
-    );
+    _focus.addListener(() {
+      if (_focus.hasFocus) {
+        _text.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _text.text.length,
+        );
+      } else {
+        // « », « - » ou « 007 » redeviennent un nombre propre.
+        _text.text = '${widget.value}';
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(NumberField old) {
+    super.didUpdateWidget(old);
+    if (_typed != widget.value) {
+      final t = '${widget.value}';
+      _text.value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
+      );
+    }
   }
 
   @override
   void dispose() {
     _text.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  void _submit() {
-    final n = int.tryParse(_text.text.trim());
-    if (n == null || n < widget.min || n > widget.max) {
-      setState(
-        () => _error = 'Entre un nombre de ${widget.min} à ${widget.max}',
+  void _changed(String _) {
+    final n = _typed.clamp(widget.min, widget.max);
+    if (n != _typed) {
+      final t = '$n';
+      _text.value = TextEditingValue(
+        text: t,
+        selection: TextSelection.collapsed(offset: t.length),
       );
-    } else {
-      Navigator.pop(context, n);
     }
+    if (n != widget.value) widget.onChanged(n);
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.label),
-    content: TextField(
-      controller: _text,
-      autofocus: true,
-      style: display.copyWith(fontSize: 32),
-      textAlign: TextAlign.center,
-      keyboardType: TextInputType.numberWithOptions(signed: widget.min < 0),
-      decoration: InputDecoration(errorText: _error),
-      onSubmitted: (_) => _submit(),
-    ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Annuler'),
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color!;
+    OutlineInputBorder border(double width, double alpha) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(4),
+      borderSide: BorderSide(
+        color: color.withValues(alpha: alpha),
+        width: width,
       ),
-      FilledButton(onPressed: _submit, child: const Text('Valider')),
-    ],
-  );
+    );
+    return Semantics(
+      label: widget.label,
+      child: SizedBox(
+        width: widget.width,
+        height: widget.height,
+        child: MediaQuery.withNoTextScaling(
+          child: TextField(
+            controller: _text,
+            focusNode: _focus,
+            onChanged: _changed,
+            keyboardType: TextInputType.numberWithOptions(
+              signed: widget.min < 0,
+            ),
+            textInputAction: TextInputAction.next,
+            inputFormatters: [
+              FilteringTextInputFormatter.allow(
+                RegExp(widget.min < 0 ? r'^-?\d{0,3}' : r'^\d{0,3}'),
+              ),
+            ],
+            textAlign: TextAlign.center,
+            textAlignVertical: TextAlignVertical.center,
+            expands: true,
+            maxLines: null,
+            style: strong.copyWith(
+              fontSize: widget.fontSize,
+              height: 1,
+              color: color,
+              fontFeatures: const [FontFeature.liningFigures()],
+            ),
+            decoration: InputDecoration(
+              isDense: true,
+              contentPadding: EdgeInsets.zero,
+              filled: true,
+              fillColor: color.computeLuminance() < .5 ? Colors.white : C.deep,
+              enabledBorder: border(1, .45),
+              focusedBorder: border(3, 1),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 Future<bool> confirm(
@@ -377,3 +427,32 @@ Future<bool> confirm(
       ),
     ) ??
     false;
+
+/// Croix qui abandonne la partie en cours, après confirmation.
+class QuitButton extends StatelessWidget {
+  const new(this.store, this.gameId, {super.key});
+  final Store store;
+  final String gameId;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Quitter la partie',
+    icon: const Icon(Icons.close),
+    color: DefaultTextStyle.of(context).style.color,
+    onPressed: () async {
+      final nav = Navigator.of(context);
+      final saved = store.games.any((g) => g.id == gameId);
+      final ok = await confirm(
+        context,
+        title: 'Quitter la partie ?',
+        body: saved
+            ? 'Tes corrections seront perdues. La partie déjà enregistrée ne change pas.'
+            : 'Les points saisis seront effacés et la partie ne sera pas enregistrée.',
+        action: 'Quitter',
+      );
+      if (!ok) return;
+      nav.popUntil((r) => r.isFirst);
+      store.saveDraft(null);
+    },
+  );
+}

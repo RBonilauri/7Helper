@@ -27,6 +27,16 @@ class ResultScreen extends StatelessWidget {
 
   Future<void> _save(BuildContext context) async {
     final nav = Navigator.of(context);
+    final note = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => Theme(
+        data: buildTheme(night: _night),
+        child: _NoteSheet(initial: game.note),
+      ),
+    );
+    if (note == null) return;
+    game.note = note;
     await store.save(game);
     nav.popUntil((r) => r.isFirst);
   }
@@ -97,6 +107,7 @@ class ResultScreen extends StatelessWidget {
                                 children: [
                                   const BackArrow(),
                                   const Spacer(),
+                                  if (!saved) QuitButton(store, game.id),
                                   if (saved) ...[
                                     IconButton(
                                       tooltip: 'Corriger',
@@ -179,6 +190,24 @@ class ResultScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (saved && game.note.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Remarque',
+                              style: display.copyWith(fontSize: 22),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              game.note,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                          ],
+                        ),
+                      ),
                     _Table(game: game, order: order),
                   ],
                 ),
@@ -306,10 +335,7 @@ class _Table extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final winners = outcomeOf(game).winners;
-    final cats = [
-      Category.civil,
-      ...game.categories.where((c) => c != Category.civil),
-    ];
+    final cats = game.categories;
     return LayoutBuilder(
       builder: (context, box) {
         const label = 112.0;
@@ -423,4 +449,63 @@ class _Sky extends CustomPainter {
 
   @override
   bool shouldRepaint(_Sky old) => old.night != night;
+}
+
+class _NoteSheet extends StatefulWidget {
+  const new({required this.initial});
+  final String initial;
+
+  @override
+  State<_NoteSheet> createState() => _NoteSheetState();
+}
+
+class _NoteSheetState extends State<_NoteSheet> {
+  late final _text = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ColoredBox(
+    color: Theme.of(context).bottomSheetTheme.backgroundColor!,
+    child: Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Une remarque ?',
+                style: display.copyWith(
+                  fontSize: 26,
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _text,
+                minLines: 2,
+                maxLines: 5,
+                maxLength: 300,
+                textCapitalization: TextCapitalization.sentences,
+                style: const TextStyle(fontSize: 18),
+                decoration: const InputDecoration(hintText: 'Facultatif'),
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, _text.text.trim()),
+                child: const Text('Enregistrer'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

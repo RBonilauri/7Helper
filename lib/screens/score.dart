@@ -49,6 +49,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final cats = g.categories;
     final c = cats[_i];
     final last = _i == cats.length - 1;
+    // Clavier ouvert : la place va aux champs.
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     return Theme(
       data: buildTheme(night: false),
       child: Builder(
@@ -66,6 +68,7 @@ class _ScoreScreenState extends State<ScoreScreen> {
                         style: strong.copyWith(fontSize: 18),
                       ),
                     ),
+                    QuitButton(widget.store, g.id),
                   ],
                 ),
                 SizedBox(
@@ -117,16 +120,23 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 ),
                 Container(
                   color: c.color,
-                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+                  padding: typing
+                      ? const EdgeInsets.symmetric(horizontal: 20, vertical: 6)
+                      : const EdgeInsets.fromLTRB(20, 14, 20, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         c.label,
-                        style: display.copyWith(fontSize: 32, color: C.cream),
+                        style: display.copyWith(
+                          fontSize: typing ? 22 : 32,
+                          color: C.cream,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(c.hint, style: const TextStyle(color: C.cream)),
+                      if (!typing) ...[
+                        const SizedBox(height: 4),
+                        Text(c.hint, style: const TextStyle(color: C.cream)),
+                      ],
                     ],
                   ),
                 ),
@@ -138,20 +148,21 @@ class _ScoreScreenState extends State<ScoreScreen> {
                     ],
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-                  child: FilledButton(
-                    onPressed: last
-                        ? () => openResult(context, widget.store, g)
-                        : () => _go(_i + 1),
-                    child: Text(
-                      last
-                          ? 'Voir le résultat'
-                          : 'Continuer : ${cats[_i + 1].label.toLowerCase()}',
-                      textAlign: TextAlign.center,
+                if (!typing)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                    child: FilledButton(
+                      onPressed: last
+                          ? () => openResult(context, widget.store, g)
+                          : () => _go(_i + 1),
+                      child: Text(
+                        last
+                            ? 'Voir le résultat'
+                            : 'Continuer : ${cats[_i + 1].label.toLowerCase()}',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
@@ -164,7 +175,8 @@ class _ScoreScreenState extends State<ScoreScreen> {
     final p = g.players[i];
     final science = c == Category.science;
     final points = pointsFor(g, i, c);
-    final prefix = c == Category.treasury || c == Category.debts
+    final debts = c == Category.treasury && g.hasDebts;
+    final prefix = c == Category.treasury && !debts
         ? '${signed(points)} ici, '
         : '';
     final total = '${signed(totalFor(g, i))} au total';
@@ -195,10 +207,13 @@ class _ScoreScreenState extends State<ScoreScreen> {
                   ],
                 ),
               ),
-              if (science)
+              if (science || debts)
                 Padding(
                   padding: const EdgeInsets.only(right: 8),
-                  child: Text('$points', style: display.copyWith(fontSize: 32)),
+                  child: Text(
+                    signed(points),
+                    style: display.copyWith(fontSize: 32),
+                  ),
                 )
               else
                 ScoreStepper(
@@ -211,6 +226,40 @@ class _ScoreScreenState extends State<ScoreScreen> {
                 ),
             ],
           ),
+          if (debts) ...[
+            const SizedBox(height: 8),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final (label, k) in const [
+                  ('Pièces', Category.treasury),
+                  ('Dettes', Category.debts),
+                ])
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      ScoreStepper(
+                        key: ValueKey('${k.name}-$i'),
+                        label: '$label, ${p.name}',
+                        value: p[k],
+                        size: 46,
+                        onChanged: (v) => _change(() => p.values[k] = v),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ],
           if (science) ...[
             const SizedBox(height: 8),
             Row(
@@ -258,6 +307,7 @@ class _Symbol extends StatelessWidget {
           label: semantic,
           excludeSemantics: true,
           child: InkWell(
+            canRequestFocus: false,
             onTap: onTap,
             child: SizedBox(
               height: 50,
@@ -281,28 +331,33 @@ class _Symbol extends StatelessWidget {
   Widget build(BuildContext context) => Material(
     color: const Color(0xFFDCE3C0),
     borderRadius: BorderRadius.circular(4),
-    child: Row(
+    child: Column(
       children: [
-        _button(
-          '−',
-          '$label, retirer 1',
-          value > 0 ? () => onChanged(value - 1) : null,
-        ),
-        Column(
+        const SizedBox(height: 6),
+        GlyphIcon(glyph, color: const Color(0xFF23602F), size: 22),
+        Row(
           children: [
-            GlyphIcon(glyph, color: const Color(0xFF23602F), size: 20),
-            Text(
-              '$value',
-              textScaler: TextScaler.noScaling,
-              semanticsLabel: '$label : $value',
-              style: strong.copyWith(fontSize: 19, height: 1.1),
+            _button(
+              '−',
+              '$label, retirer 1',
+              value > 0 ? () => onChanged(value - 1) : null,
+            ),
+            NumberField(
+              label: label,
+              value: value,
+              min: 0,
+              max: 20,
+              width: 36,
+              height: 44,
+              fontSize: 20,
+              onChanged: onChanged,
+            ),
+            _button(
+              '+',
+              '$label, ajouter 1',
+              value < 20 ? () => onChanged(value + 1) : null,
             ),
           ],
-        ),
-        _button(
-          '+',
-          '$label, ajouter 1',
-          value < 20 ? () => onChanged(value + 1) : null,
         ),
       ],
     ),

@@ -31,6 +31,7 @@ class _DuelScreenState extends State<DuelScreen> {
   @override
   Widget build(BuildContext context) {
     final o = outcomeOf(g);
+    final typing = MediaQuery.viewInsetsOf(context).bottom > 0;
     final rows = g.categories.where((c) => c != Category.military).toList();
     return Theme(
       data: buildTheme(night: true),
@@ -40,7 +41,7 @@ class _DuelScreenState extends State<DuelScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               _header(context),
-              _track(),
+              if (!typing) _track(),
               Expanded(
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
@@ -66,21 +67,22 @@ class _DuelScreenState extends State<DuelScreen> {
                   ],
                 ),
               ),
-              SafeArea(
-                top: false,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
-                  child: FilledButton(
-                    onPressed: () => openResult(context, widget.store, g),
-                    child: Text(
-                      o.supremacy == null
-                          ? 'Voir le résultat'
-                          : 'Victoire ${o.supremacy!.label} de ${g.players[o.winners.first].name}',
-                      textAlign: TextAlign.center,
+              if (!typing)
+                SafeArea(
+                  top: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+                    child: FilledButton(
+                      onPressed: () => openResult(context, widget.store, g),
+                      child: Text(
+                        o.supremacy == null
+                            ? 'Voir le résultat'
+                            : 'Victoire ${o.supremacy!.label} de ${g.players[o.winners.first].name}',
+                        textAlign: TextAlign.center,
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
@@ -145,6 +147,7 @@ class _DuelScreenState extends State<DuelScreen> {
           ),
         ),
         Positioned(left: 4, top: top, child: const BackArrow()),
+        Positioned(right: 4, top: top, child: QuitButton(widget.store, g.id)),
       ],
     );
   }
@@ -239,9 +242,9 @@ class _DuelScreenState extends State<DuelScreen> {
       value: g.players[i][c],
       min: c.min,
       max: c.max,
-      size: 46,
-      valueWidth: 36,
-      fontSize: 25,
+      size: 44,
+      valueWidth: 38,
+      fontSize: 21,
       fill: i == 0 ? C.red : C.blue,
       line: i == 0 ? C.redLine : C.blueLine,
       onChanged: (v) => _change(() => g.players[i].values[c] = v),

@@ -211,6 +211,13 @@ class _Tile extends StatelessWidget {
                             ? scores
                             : subline(game),
                       ),
+                      if (game.note.isNotEmpty)
+                        Text(
+                          game.note,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontStyle: FontStyle.italic),
+                        ),
                       Text(
                         frenchDate(game.playedAt),
                         style: const TextStyle(fontSize: 15),
