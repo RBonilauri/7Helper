@@ -2,11 +2,12 @@ import 'dart:async';
 
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:helper7/data/store.dart';
+import 'package:helper7/data/update.dart';
 import 'package:helper7/domain/categories.dart';
 import 'package:helper7/domain/score.dart';
 import 'package:helper7/screens/duel.dart';
-import 'package:helper7/screens/group.dart';
 import 'package:helper7/screens/history.dart';
+import 'package:helper7/screens/options.dart';
 import 'package:helper7/screens/score.dart';
 import 'package:helper7/screens/setup.dart';
 import 'package:helper7/theme.dart';
@@ -17,8 +18,9 @@ Future<void> push(BuildContext context, Widget screen) =>
     Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
 
 class HomeScreen extends StatelessWidget {
-  const new(this.store, {super.key});
+  const new(this.store, this.updater, {super.key});
   final Store store;
+  final Updater updater;
 
   Future<void> _new(BuildContext context, GameKind kind) async {
     if (store.draft != null) {
@@ -45,7 +47,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: store,
+    listenable: Listenable.merge([store, updater]),
     builder: (context, _) {
       final last = store.games.firstOrNull;
       return Theme(
@@ -80,6 +82,34 @@ class HomeScreen extends StatelessWidget {
                   onTap: () => _new(context, GameKind.duel),
                 ),
               ),
+              if (updater.hasUpdate)
+                Material(
+                  color: C.gold,
+                  child: InkWell(
+                    onTap: () => push(context, OptionsScreen(store, updater)),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 14,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.system_update, color: C.ink),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'Nouvelle version ${updater.release!.version} disponible',
+                              style: strong.copyWith(
+                                fontSize: 17,
+                                color: C.ink,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
               SafeArea(
                 top: false,
                 child: Padding(
@@ -119,14 +149,16 @@ class HomeScreen extends StatelessWidget {
                           onPressed: () => push(context, HistoryScreen(store)),
                         ),
                       IconButton(
-                        tooltip: 'Groupe et partage',
+                        tooltip: 'Options',
                         icon: Badge(
                           isLabelVisible:
+                              updater.hasUpdate ||
                               store.code == null ||
                               store.syncState == SyncState.wrongCode,
-                          child: const Icon(Icons.group),
+                          child: const Icon(Icons.settings),
                         ),
-                        onPressed: () => push(context, GroupScreen(store)),
+                        onPressed: () =>
+                            push(context, OptionsScreen(store, updater)),
                       ),
                     ],
                   ),

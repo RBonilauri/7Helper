@@ -1,5 +1,6 @@
 import 'package:helper7/data/remote.dart';
 import 'package:helper7/data/store.dart';
+import 'package:helper7/data/update.dart';
 import 'package:helper7/domain/categories.dart';
 import 'package:helper7/domain/game.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -61,3 +62,38 @@ Game sample(String id, {int civil = 10}) => Game(
     PlayerSheet(name: 'Alex'),
   ],
 );
+
+String releaseJson(int build, {String repo = 'RBonilauri/7Helper'}) =>
+    '{"tag_name":"v1.0.$build","assets":[{"browser_download_url":"https://github.com/$repo/releases/download/v1.0.$build/7Helper-1.0.$build.apk"}]}';
+
+class FakeUpdates implements UpdateSource {
+  new([this.json = '{}']);
+  String json;
+  bool failCheck = false;
+  bool failInstall = false;
+  final List<String> calls = [];
+
+  @override
+  Future<String> latest() async =>
+      failCheck ? throw Exception('hors réseau') : json;
+
+  @override
+  Future<void> install(
+    Release release,
+    void Function(double) onProgress,
+  ) async {
+    calls.add('installe ${release.version}');
+    onProgress(.5);
+    if (failInstall) throw Exception('coupure');
+    onProgress(1);
+  }
+
+  @override
+  Future<void> leave() async => calls.add('ferme');
+
+  @override
+  Future<void> openInBrowser(Release release) async => calls.add('navigateur');
+}
+
+Updater updater([FakeUpdates? source]) =>
+    Updater(source ?? FakeUpdates(), build: 5);

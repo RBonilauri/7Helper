@@ -11,9 +11,11 @@ Pour saisir vite un score, touche le nombre : le clavier s'ouvre. Garder le doig
 ## Installer l'app
 
 1. Onglet **Releases**, télécharger le dernier fichier `.apk` sur le téléphone Android et l'ouvrir.
-2. Dans l'app, toucher l'icône Groupe en bas à droite et entrer le code du groupe.
+2. Dans l'app, ouvrir les options (engrenage en bas à droite) et entrer le code du groupe.
 
-Le dépôt est privé : pour quelqu'un qui n'y a pas accès, envoyer le fichier `.apk` directement.
+Ensuite, les mises à jour se font depuis l'app : elle signale une nouvelle version à l'accueil, et le bouton est dans les options. La première fois, Android demande d'autoriser 7Helper à installer des applications.
+
+La mise à jour lit les Releases du dépôt, qui doit donc rester public. Le code du groupe et la clé de signature ne doivent jamais y être déposés.
 
 ## Clé de signature
 
