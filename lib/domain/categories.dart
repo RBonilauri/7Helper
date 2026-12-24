@@ -171,7 +171,7 @@ enum Category {
 
   static List<Category> forGame(GameKind kind, Set<Expansion> ext) =>
       switch (kind) {
-        // Ordre demandé par Pickles pour la saisie.
+        // Ordre demandé par Raf pour la saisie.
         GameKind.wonders => [
           wonder,
           treasury,

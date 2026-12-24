@@ -183,7 +183,7 @@ void main() {
     await t.enterText(find.byType(TextField), 'bon');
     await t.tap(find.text('Rejoindre le groupe'));
     await t.pumpAndSettle();
-    expect(find.textContaining('Pickles, Alex et Ju'), findsOneWidget);
+    expect(find.textContaining('Raf, Alex et Ju'), findsOneWidget);
   });
 
   testWidgets(
