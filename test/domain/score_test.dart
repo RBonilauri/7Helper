@@ -71,7 +71,20 @@ void main() {
       final all = Category.forGame(GameKind.wonders, {
         ...Expansion.of(GameKind.wonders),
       });
-      expect(all.length, 13);
+      expect(all, [
+        Category.wonder,
+        Category.treasury,
+        Category.military,
+        Category.civil,
+        Category.trade,
+        Category.science,
+        Category.guild,
+        Category.cities,
+        Category.leaders,
+        Category.naval,
+        Category.islands,
+        Category.edifice,
+      ]);
       expect(
         Category.forGame(GameKind.wonders, {Expansion.leaders}),
         contains(Category.leaders),
@@ -81,6 +94,20 @@ void main() {
         isNot(contains(Category.cities)),
       );
     });
+
+    test(
+      'les dettes se retirent du trésor, seulement avec Cities ou Edifice',
+      () {
+        final v = {Category.treasury: 7, Category.debts: 3};
+        for (final e in [Expansion.cities, Expansion.edifice]) {
+          expect(
+            pointsFor(wonders([v, {}, {}], ext: {e}), 0, Category.treasury),
+            -1,
+          );
+        }
+        expect(pointsFor(wonders([v, {}, {}]), 0, Category.treasury), 2);
+      },
+    );
 
     test('dettes déduites, points d’une extension décochée ignorés', () {
       final v = {Category.civil: 10, Category.debts: 3, Category.cities: 5};
@@ -175,7 +202,8 @@ void main() {
             ext: {Expansion.agora},
           )
           ..suddenWin = Supremacy.science
-          ..suddenWinner = 0;
+          ..suddenWinner = 0
+          ..note = 'Belle revanche';
     g.players.first.symbols[1] = 2;
     expect(g.copy().toJson(), g.toJson());
   });

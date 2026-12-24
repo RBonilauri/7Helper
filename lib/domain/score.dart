@@ -18,8 +18,8 @@ int conflictPoints(int distance) => switch (distance) {
 int pointsFor(Game g, int player, Category c) {
   final p = g.players[player];
   return switch (c) {
-    Category.treasury => p[c] ~/ 3,
-    Category.debts => -p[c],
+    // Dettes comprises : elles se saisissent sur la même page.
+    Category.treasury => p[c] ~/ 3 - (g.hasDebts ? p[Category.debts] : 0),
     Category.temples => const [0, 5, 12, 21][p[c].clamp(0, 3)],
     Category.science when g.kind == GameKind.wonders => sciencePoints(
       p.symbols,

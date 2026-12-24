@@ -143,6 +143,8 @@ class HomeScreen extends StatelessWidget {
                               ),
                       ),
                       if (store.draft != null)
+                        QuitButton(store, store.draft!.id),
+                      if (store.draft != null)
                         IconButton(
                           tooltip: 'Historique',
                           icon: const Icon(Icons.history),

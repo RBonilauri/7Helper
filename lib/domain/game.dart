@@ -73,6 +73,7 @@ class Game {
     this.conflict = 0,
     this.suddenWin,
     this.suddenWinner,
+    this.note = '',
   }) : expansions = expansions ?? {};
 
   factory fromJson(Map<String, dynamic> j) => Game(
@@ -90,6 +91,7 @@ class Game {
     conflict: ((j['conflict'] as num?) ?? 0).toInt().clamp(-capital, capital),
     suddenWin: _byName(Supremacy.values, j['suddenWin']),
     suddenWinner: (j['suddenWinner'] as num?)?.toInt(),
+    note: j['note'] as String? ?? '',
   );
 
   static const capital = 9;
@@ -107,6 +109,13 @@ class Game {
   Supremacy? suddenWin;
   int? suddenWinner;
 
+  /// Remarque libre, saisie à l'enregistrement.
+  String note;
+
+  bool get hasDebts =>
+      expansions.contains(Expansion.cities) ||
+      expansions.contains(Expansion.edifice);
+
   List<Category> get categories => Category.forGame(kind, expansions);
 
   Map<String, dynamic> toJson() => {
@@ -118,6 +127,7 @@ class Game {
     'conflict': conflict,
     if (suddenWin != null) 'suddenWin': suddenWin!.name,
     if (suddenWinner != null) 'suddenWinner': suddenWinner,
+    if (note.isNotEmpty) 'note': note,
   };
 
   Game copy() => Game.fromJson(toJson());
