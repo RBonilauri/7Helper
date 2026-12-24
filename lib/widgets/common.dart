@@ -7,6 +7,26 @@ import 'package:helper7/domain/categories.dart';
 import 'package:helper7/theme.dart';
 import 'package:material_ui/material_ui.dart';
 
+const _months = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+String frenchDate(DateTime d) =>
+    '${d.day == 1 ? '1er' : d.day} ${_months[d.month - 1]} ${d.year}';
+
+String frenchDateTime(DateTime d) =>
+    '${frenchDate(d)} à ${d.hour} h ${'${d.minute}'.padLeft(2, '0')}';
+
 String signed(int n) => n < 0 ? '−${-n}' : '$n';
 
 class GlyphIcon extends StatelessWidget {

@@ -190,6 +190,7 @@ class ResultScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (saved) _Details(game: game, order: order),
                     if (saved && game.note.isNotEmpty)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
@@ -321,6 +322,99 @@ class Monuments extends StatelessWidget {
                 );
               },
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Quand, avec quelles extensions, et qui jouait quel plateau.
+class _Details extends StatelessWidget {
+  const new({required this.game, required this.order});
+  final Game game;
+  final List<int> order;
+
+  @override
+  Widget build(BuildContext context) {
+    final duel = game.kind == GameKind.duel;
+    final title = display.copyWith(fontSize: 22);
+    // Dans l'ordre du jeu, pas celui des cases cochées.
+    final played = Expansion.of(game.kind).where(game.expansions.contains);
+    final boards = [
+      for (final i in order)
+        if (game.players[i].wonder != null) game.players[i],
+    ];
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.schedule, size: 22),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  frenchDateTime(game.playedAt),
+                  style: strong.copyWith(fontSize: 18),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text('Extensions', style: title),
+          const SizedBox(height: 8),
+          if (played.isEmpty)
+            const Text(
+              'Jeu de base, sans extension',
+              style: TextStyle(fontSize: 18),
+            )
+          else
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final e in played)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: duel ? C.gold : C.lapis,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      e.label,
+                      style: strong.copyWith(
+                        fontSize: 18,
+                        color: duel ? C.night : C.cream,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          if (boards.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text('Plateaux', style: title),
+            const SizedBox(height: 4),
+            for (final p in boards)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 5),
+                child: Row(
+                  children: [
+                    GlyphIcon(p.wonder!.glyph, color: C.clay, size: 30),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(p.name, style: const TextStyle(fontSize: 18)),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(p.wonder!.label, style: strong.copyWith(fontSize: 18)),
+                  ],
+                ),
+              ),
+          ],
+          const SizedBox(height: 8),
         ],
       ),
     );
