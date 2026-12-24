@@ -21,7 +21,7 @@ void main() {
       await a.sync();
       await b.sync();
       expect(b.games.single.id, 'g1');
-      expect(b.members, ['Pickles', 'Alex', 'Ju']);
+      expect(b.members, ['Raf', 'Alex', 'Ju']);
 
       await b.delete('g1');
       await b.sync();

@@ -36,7 +36,7 @@ class FakeServer implements Remote {
     final from = since == null ? -1 : int.parse(since);
     return SyncReply(
       cursor: '$clock',
-      members: ['Pickles', 'Alex', 'Ju'],
+      members: ['Raf', 'Alex', 'Ju'],
       rows: [
         for (final (r, t) in rows.values)
           if (t > from && !(since == null && r.deleted)) r,
@@ -58,7 +58,7 @@ Game sample(String id, {int civil = 10}) => Game(
   kind: GameKind.duel,
   playedAt: DateTime(2026, 12, 24),
   players: [
-    PlayerSheet(name: 'Pickles', values: {Category.civil: civil}),
+    PlayerSheet(name: 'Raf', values: {Category.civil: civil}),
     PlayerSheet(name: 'Alex'),
   ],
 );
