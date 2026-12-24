@@ -1,0 +1,41 @@
+name: helper7
+description: "Compteur de points 7 Wonders et 7 Wonders Duel"
+version: 1.0.0+1
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+  flutter: ^3.50.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_svg: ^2.6.0
+  http: ^1.7.0
+  material_ui: ^1.12.0
+  shared_preferences: ^2.5.6
+  uuid: ^4.7.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^11.1.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/svg/
+    - assets/fonts/OFL-Marcellus.txt
+    - assets/fonts/OFL-AlegreyaSans.txt
+  fonts:
+    - family: Marcellus
+      fonts:
+        - asset: assets/fonts/Marcellus-Regular.ttf
+    - family: AlegreyaSans
+      fonts:
+        - asset: assets/fonts/AlegreyaSans-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/AlegreyaSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/AlegreyaSans-ExtraBold.ttf
+          weight: 800
