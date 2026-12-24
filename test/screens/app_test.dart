@@ -197,6 +197,47 @@ void main() {
     expect((wonders.evaluate().length, duel.evaluate().length), (1, 1));
   });
 
+  testWidgets('détail d’une partie : heure, extensions et plateaux', (t) async {
+    size(t, 800, 2400);
+    final store = await phone(FakeServer());
+    final g = Game(
+      id: 'h',
+      kind: GameKind.wonders,
+      playedAt: DateTime(2026, 12, 24, 15, 5),
+      expansions: {Expansion.armada, Expansion.leaders},
+      players: [
+        PlayerSheet(name: 'Raf', wonder: Wonder.syracuse),
+        PlayerSheet(name: 'Alex', wonder: Wonder.gizeh),
+        PlayerSheet(name: 'Ju', wonder: Wonder.rhodes),
+      ],
+    );
+    // Relue depuis l'enregistrement, comme après la fermeture de l'app.
+    await t.pumpWidget(
+      MaterialApp(home: ResultScreen(store, g.copy(), saved: true)),
+    );
+    await t.pumpAndSettle();
+    for (final s in [
+      '24 décembre 2026 à 15 h 05',
+      'Leaders',
+      'Armada',
+      'Syracuse',
+      'Gizeh',
+      'Rhodes',
+    ]) {
+      expect(find.text(s), findsWidgets, reason: s);
+    }
+    expect(find.text('Cities'), findsNothing);
+    await t.pumpWidget(
+      MaterialApp(
+        key: UniqueKey(),
+        home: ResultScreen(store, sample('d'), saved: true),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Jeu de base, sans extension'), findsOneWidget);
+    expect(find.text('Plateaux'), findsNothing);
+  });
+
   testWidgets('mauvais code expliqué, bon code accepté', (t) async {
     size(t, 390, 844);
     final store = await phone(FakeServer());

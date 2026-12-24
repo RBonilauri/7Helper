@@ -8,23 +8,6 @@ import 'package:helper7/theme.dart';
 import 'package:helper7/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _months = [
-  'janvier',
-  'février',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'août',
-  'septembre',
-  'octobre',
-  'novembre',
-  'décembre',
-];
-String frenchDate(DateTime d) =>
-    '${d.day == 1 ? '1er' : d.day} ${_months[d.month - 1]} ${d.year}';
-
 /// Victoires par prénom. Une victoire partagée compte pour chacun.
 Map<String, int> winsByName(Iterable<Game> games) {
   final wins = <String, int>{};
@@ -222,7 +205,7 @@ class _Tile extends StatelessWidget {
                           style: const TextStyle(fontStyle: FontStyle.italic),
                         ),
                       Text(
-                        frenchDate(game.playedAt),
+                        frenchDateTime(game.playedAt),
                         style: const TextStyle(fontSize: 15),
                       ),
                     ],
