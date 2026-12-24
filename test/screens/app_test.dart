@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:helper7/domain/categories.dart';
 import 'package:helper7/domain/game.dart';
 import 'package:helper7/domain/score.dart';
+import 'package:helper7/domain/stats.dart';
 import 'package:helper7/main.dart';
 import 'package:helper7/screens/duel.dart';
 import 'package:helper7/screens/history.dart';
@@ -9,6 +10,8 @@ import 'package:helper7/screens/options.dart';
 import 'package:helper7/screens/result.dart';
 import 'package:helper7/screens/score.dart';
 import 'package:helper7/screens/setup.dart';
+import 'package:helper7/screens/stats.dart';
+import 'package:helper7/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../fakes.dart';
@@ -238,6 +241,45 @@ void main() {
     expect(find.text('Plateaux'), findsNothing);
   });
 
+  testWidgets('statistiques : filtre par joueur, profil et record ouvrent', (
+    t,
+  ) async {
+    size(t, 800, 3000);
+    final store = await phone(FakeServer());
+    await store.save(seven());
+    await t.pumpWidget(HelperApp(store, updater()));
+    await t.pumpAndSettle();
+    await t.tap(find.byTooltip('Statistiques'));
+    await t.pumpAndSettle();
+    expect(find.text('Meilleur score'), findsOneWidget);
+    expect(find.text('Prénom très long 6'), findsWidgets);
+    await t.tap(find.text('Filtres'));
+    await t.pumpAndSettle();
+    await t.tap(find.widgetWithText(Choice, 'Prénom très long 6'));
+    await t.pumpAndSettle();
+    // Il ne reste que la case décochée et les titres de parties qu'il a gagnées.
+    expect(find.text('Filtres : 1 joueur masqué'), findsOneWidget);
+    expect(find.text('Prénom très long 6'), findsOneWidget);
+    await t.tap(find.text('Jeu de base'));
+    await t.pumpAndSettle();
+    expect(
+      find.text('Aucune partie enregistrée avec ces choix.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('Toutes les parties'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Prénom très long 0').last);
+    await t.pumpAndSettle();
+    expect(find.text('Style à découvrir'), findsOneWidget);
+    expect(
+      find.text('Encore 2 parties pour connaître son style.'),
+      findsOneWidget,
+    );
+    await t.tap(find.text('record'));
+    await t.pumpAndSettle();
+    expect(find.text('Plateaux'), findsOneWidget);
+  });
+
   testWidgets('mauvais code expliqué, bon code accepté', (t) async {
     size(t, 390, 844);
     final store = await phone(FakeServer());
@@ -324,6 +366,12 @@ void main() {
         ResultScreen(store, seven(), saved: false),
         ResultScreen(store, d, saved: true),
         HistoryScreen(store),
+        StatsScreen(store),
+        PlayerScreen(
+          store,
+          const StatsFilter(kind: GameKind.wonders),
+          playerKey('Prénom très long 0'),
+        ),
         OptionsScreen(store, updater()),
       ]) {
         await t.pumpWidget(

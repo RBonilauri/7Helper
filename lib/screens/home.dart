@@ -10,6 +10,7 @@ import 'package:helper7/screens/history.dart';
 import 'package:helper7/screens/options.dart';
 import 'package:helper7/screens/score.dart';
 import 'package:helper7/screens/setup.dart';
+import 'package:helper7/screens/stats.dart';
 import 'package:helper7/theme.dart';
 import 'package:helper7/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
@@ -126,6 +127,8 @@ class HomeScreen extends StatelessWidget {
                                 icon: const Icon(Icons.play_arrow),
                                 label: Text(
                                   'Reprendre : ${store.draft!.kind.label}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               )
                             : TextButton.icon(
@@ -150,6 +153,11 @@ class HomeScreen extends StatelessWidget {
                           icon: const Icon(Icons.history),
                           onPressed: () => push(context, HistoryScreen(store)),
                         ),
+                      IconButton(
+                        tooltip: 'Statistiques',
+                        icon: const Icon(Icons.bar_chart),
+                        onPressed: () => push(context, StatsScreen(store)),
+                      ),
                       IconButton(
                         tooltip: 'Options',
                         icon: Badge(

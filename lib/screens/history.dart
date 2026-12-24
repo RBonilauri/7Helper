@@ -4,6 +4,7 @@ import 'package:helper7/domain/game.dart';
 import 'package:helper7/domain/score.dart';
 import 'package:helper7/screens/home.dart';
 import 'package:helper7/screens/result.dart';
+import 'package:helper7/screens/stats.dart';
 import 'package:helper7/theme.dart';
 import 'package:helper7/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
@@ -96,6 +97,15 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     )
                   else ...[
                     _Wins(winsByName(games)),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                      child: OutlinedButton.icon(
+                        onPressed: () =>
+                            push(context, StatsScreen(widget.store)),
+                        icon: const Icon(Icons.bar_chart),
+                        label: const Text('Voir les statistiques'),
+                      ),
+                    ),
                     for (final g in games)
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),

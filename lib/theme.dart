@@ -72,6 +72,15 @@ ThemeData buildTheme({required bool night}) {
         textStyle: label,
       ),
     ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: fg,
+        minimumSize: const Size(64, 50),
+        shape: shape,
+        side: BorderSide(color: action, width: 2),
+        textStyle: label.copyWith(fontSize: 17),
+      ),
+    ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         foregroundColor: fg,
