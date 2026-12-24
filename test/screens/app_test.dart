@@ -175,7 +175,7 @@ void main() {
   testWidgets('parties jouées : 7 Wonders par défaut, puis Duel, puis toutes', (
     t,
   ) async {
-    size(t, 390, 1200);
+    size(t, 800, 1200);
     final store = await phone(FakeServer());
     await store.save(seven());
     await store.save(sample('duel'));

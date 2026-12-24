@@ -102,13 +102,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   ),
                   const SizedBox(height: 16),
                   if (games.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.all(20),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
                       child: Text(
                         _kind == GameKind.duel
                             ? 'Aucun duel pour l’instant. Compte un duel depuis l’accueil, il apparaîtra ici.'
                             : 'Aucune partie pour l’instant. Compte une partie depuis l’accueil, elle apparaîtra ici.',
-                        style: TextStyle(fontSize: 18),
+                        style: const TextStyle(fontSize: 18),
                       ),
                     )
                   else ...[
