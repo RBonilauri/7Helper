@@ -7,7 +7,8 @@ on:
 
 concurrency:
   group: apk-${{ github.ref }}
-  cancel-in-progress: true
+  # Sur main, une version en cours de publication va au bout.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: write
@@ -52,10 +53,19 @@ jobs:
         env:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          flutter build apk --release --build-name "$VERSION" --build-number ${{ github.run_number }}
+          flutter build apk --release --build-name "$VERSION" --build-number ${{ github.run_number }} --dart-define=BUILD_NUMBER=${{ github.run_number }}
           mv build/app/outputs/flutter-apk/app-release.apk "7Helper-$VERSION.apk"
 
-      - uses: actions/upload-artifact@v4
+      - name: Vérifier l'APK
+        run: |
+          AAPT2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
+          "$AAPT2" dump badging 7Helper-*.apk > badging.txt
+          grep -E "^package|uses-permission" badging.txt
+          grep -q "versionCode='${{ github.run_number }}'" badging.txt
+          grep -q REQUEST_INSTALL_PACKAGES badging.txt
+          ! grep -q READ_MEDIA badging.txt
+
+      - uses: actions/upload-artifact@v5
         with:
           name: 7Helper-${{ env.VERSION }}
           path: 7Helper-*.apk
@@ -64,4 +74,4 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v$VERSION" "7Helper-$VERSION.apk" --title "7Helper $VERSION" --generate-notes
+        run: gh release create "v$VERSION" "7Helper-$VERSION.apk" --title "7Helper $VERSION" --generate-notes --latest

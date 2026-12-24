@@ -4,8 +4,8 @@ import 'package:helper7/domain/game.dart';
 import 'package:helper7/domain/score.dart';
 import 'package:helper7/main.dart';
 import 'package:helper7/screens/duel.dart';
-import 'package:helper7/screens/group.dart';
 import 'package:helper7/screens/history.dart';
+import 'package:helper7/screens/options.dart';
 import 'package:helper7/screens/result.dart';
 import 'package:helper7/screens/score.dart';
 import 'package:helper7/screens/setup.dart';
@@ -42,7 +42,7 @@ void main() {
   ) async {
     size(t, 390, 844);
     final store = await phone(FakeServer());
-    await t.pumpWidget(HelperApp(store));
+    await t.pumpWidget(HelperApp(store, updater()));
     await t.pumpAndSettle();
     await t.tap(find.text('Compter une partie'));
     await t.pumpAndSettle();
@@ -109,7 +109,7 @@ void main() {
   testWidgets('mauvais code expliqué, bon code accepté', (t) async {
     size(t, 390, 844);
     final store = await phone(FakeServer());
-    await t.pumpWidget(MaterialApp(home: GroupScreen(store)));
+    await t.pumpWidget(MaterialApp(home: OptionsScreen(store, updater())));
     await t.enterText(find.byType(TextField), 'faux');
     await t.tap(find.text('Rejoindre le groupe'));
     await t.pumpAndSettle();
@@ -118,6 +118,48 @@ void main() {
     await t.tap(find.text('Rejoindre le groupe'));
     await t.pumpAndSettle();
     expect(find.textContaining('Pickles, Alex et Ju'), findsOneWidget);
+  });
+
+  testWidgets(
+    'une nouvelle version est signalée puis installée depuis les options',
+    (t) async {
+      size(t, 390, 844);
+      final source = FakeUpdates(releaseJson(6))..failInstall = true;
+      await t.pumpWidget(HelperApp(await phone(FakeServer()), updater(source)));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Nouvelle version 1.0.6 disponible'));
+      await t.pumpAndSettle();
+      expect(find.text('Version installée : 1.0.5'), findsOneWidget);
+      await t.tap(find.text('Mettre à jour'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('Télécharger avec le navigateur'));
+      source.failInstall = false;
+      await t.tap(find.text('Mettre à jour'));
+      await t.pumpAndSettle();
+      expect(source.calls, [
+        'installe 1.0.6',
+        'navigateur',
+        'installe 1.0.6',
+        'ferme',
+      ]);
+    },
+  );
+
+  testWidgets('sans nouvelle version, rien ne s’affiche à l’accueil', (
+    t,
+  ) async {
+    size(t, 390, 844);
+    await t.pumpWidget(
+      HelperApp(
+        await phone(FakeServer()),
+        updater(FakeUpdates(releaseJson(5))),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('Nouvelle version'), findsNothing);
+    await t.tap(find.byTooltip('Options'));
+    await t.pumpAndSettle();
+    expect(find.text('7Helper est à jour.'), findsOneWidget);
   });
 
   for (final (w, h, scale) in [
@@ -149,7 +191,7 @@ void main() {
         ResultScreen(store, seven(), saved: false),
         ResultScreen(store, d, saved: true),
         HistoryScreen(store),
-        GroupScreen(store),
+        OptionsScreen(store, updater()),
       ]) {
         await t.pumpWidget(
           MediaQuery(
@@ -172,7 +214,7 @@ void main() {
         await t.pumpAndSettle();
         expect(t.takeException(), isNull, reason: '${screen.runtimeType}');
       }
-      await t.pumpWidget(HelperApp(store));
+      await t.pumpWidget(HelperApp(store, updater()));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
     });

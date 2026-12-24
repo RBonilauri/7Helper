@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:helper7/config.dart';
 import 'package:helper7/data/remote.dart';
 import 'package:helper7/data/store.dart';
+import 'package:helper7/data/update.dart';
 import 'package:helper7/screens/home.dart';
 import 'package:helper7/theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,12 +24,13 @@ Future<void> main() async {
     await SharedPreferences.getInstance(),
     SupabaseRemote(url: supabaseUrl, key: supabaseKey),
   );
-  runApp(HelperApp(store));
+  runApp(HelperApp(store, Updater(const GitHubUpdateSource())));
 }
 
 class HelperApp extends StatefulWidget {
-  const new(this.store, {super.key});
+  const new(this.store, this.updater, {super.key});
   final Store store;
+  final Updater updater;
 
   @override
   State<HelperApp> createState() => _HelperAppState();
@@ -44,6 +46,7 @@ class _HelperAppState extends State<HelperApp> {
       onResume: () => unawaited(widget.store.sync()),
     );
     unawaited(widget.store.sync());
+    unawaited(widget.updater.check());
   }
 
   @override
@@ -57,6 +60,6 @@ class _HelperAppState extends State<HelperApp> {
     title: '7Helper',
     debugShowCheckedModeBanner: false,
     theme: buildTheme(night: false),
-    home: HomeScreen(widget.store),
+    home: HomeScreen(widget.store, widget.updater),
   );
 }

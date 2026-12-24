@@ -1,19 +1,21 @@
 import 'package:helper7/data/remote.dart';
 import 'package:helper7/data/store.dart';
+import 'package:helper7/data/update.dart';
 import 'package:helper7/domain/score.dart';
 import 'package:helper7/theme.dart';
 import 'package:helper7/widgets/common.dart';
 import 'package:material_ui/material_ui.dart';
 
-class GroupScreen extends StatefulWidget {
-  const new(this.store, {super.key});
+class OptionsScreen extends StatefulWidget {
+  const new(this.store, this.updater, {super.key});
   final Store store;
+  final Updater updater;
 
   @override
-  State<GroupScreen> createState() => _GroupScreenState();
+  State<OptionsScreen> createState() => _OptionsScreenState();
 }
 
-class _GroupScreenState extends State<GroupScreen> {
+class _OptionsScreenState extends State<OptionsScreen> {
   final _code = TextEditingController();
   String? _error;
   bool _busy = false;
@@ -94,7 +96,16 @@ class _GroupScreenState extends State<GroupScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('Groupe', style: display.copyWith(fontSize: 34)),
+                      Text('Options', style: display.copyWith(fontSize: 34)),
+                      const SizedBox(height: 20),
+                      Text(
+                        'Mise à jour',
+                        style: display.copyWith(fontSize: 24),
+                      ),
+                      const SizedBox(height: 8),
+                      UpdateSection(widget.updater),
+                      const SizedBox(height: 32),
+                      Text('Groupe', style: display.copyWith(fontSize: 24)),
                       const SizedBox(height: 12),
                       if (s.code == null) ...[
                         const Text(
@@ -157,5 +168,75 @@ class _GroupScreenState extends State<GroupScreen> {
         );
       },
     ),
+  );
+}
+
+class UpdateSection extends StatelessWidget {
+  const new(this.updater, {super.key});
+  final Updater updater;
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: updater,
+    builder: (context, _) {
+      final u = updater;
+      final target = 'La version ${u.release?.version} est disponible.';
+      final message = switch (u.state) {
+        UpdateState.unknown || UpdateState.checking => 'Vérification en cours',
+        UpdateState.upToDate => '7Helper est à jour.',
+        UpdateState.available => target,
+        UpdateState.downloading =>
+          'Téléchargement : ${(u.progress * 100).floor()} %',
+        UpdateState.installing =>
+          'Confirme l’installation dans la fenêtre d’Android.',
+        UpdateState.checkFailed =>
+          'Vérification impossible. Vérifie le réseau, puis réessaie.',
+        UpdateState.installFailed => 'La mise à jour n’a pas abouti. Réessaie, ou passe par le navigateur.',
+      };
+      final busy =
+          u.state == UpdateState.checking || u.state == UpdateState.downloading;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'Version installée : ${u.installed}',
+            style: const TextStyle(fontSize: 18),
+          ),
+          const SizedBox(height: 6),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              message,
+              style: strong.copyWith(fontSize: 18, color: C.gold),
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (u.state == UpdateState.downloading)
+            LinearProgressIndicator(
+              value: u.progress > 0 ? u.progress : null,
+              minHeight: 8,
+              color: C.gold,
+              backgroundColor: C.deep,
+            )
+          else if (u.hasUpdate)
+            FilledButton(
+              onPressed: busy ? null : u.install,
+              child: const Text('Mettre à jour'),
+            )
+          else
+            FilledButton(
+              onPressed: busy ? null : u.check,
+              child: const Text('Rechercher une mise à jour'),
+            ),
+          if (u.state == UpdateState.installFailed) ...[
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: u.openInBrowser,
+              child: const Text('Télécharger avec le navigateur'),
+            ),
+          ],
+        ],
+      );
+    },
   );
 }
