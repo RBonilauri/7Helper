@@ -50,7 +50,8 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
-  GameKind? _kind;
+  // `null` : toutes les parties.
+  GameKind? _kind = GameKind.wonders;
 
   @override
   Widget build(BuildContext context) => Theme(
@@ -89,7 +90,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       spacing: 8,
                       runSpacing: 8,
                       children: [
-                        for (final k in [null, ...GameKind.values])
+                        for (final k in [...GameKind.values, null])
                           Choice(
                             label: k?.label ?? 'Toutes',
                             radio: true,
@@ -104,7 +105,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     const Padding(
                       padding: EdgeInsets.all(20),
                       child: Text(
-                        'Aucune partie pour l’instant. Compte une partie depuis l’accueil, elle apparaîtra ici.',
+                        _kind == GameKind.duel
+                            ? 'Aucun duel pour l’instant. Compte un duel depuis l’accueil, il apparaîtra ici.'
+                            : 'Aucune partie pour l’instant. Compte une partie depuis l’accueil, elle apparaîtra ici.',
                         style: TextStyle(fontSize: 18),
                       ),
                     )

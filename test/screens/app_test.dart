@@ -172,6 +172,31 @@ void main() {
     },
   );
 
+  testWidgets('parties jouées : 7 Wonders par défaut, puis Duel, puis toutes', (
+    t,
+  ) async {
+    size(t, 390, 1200);
+    final store = await phone(FakeServer());
+    await store.save(seven());
+    await store.save(sample('duel'));
+    await t.pumpWidget(MaterialApp(home: HistoryScreen(store)));
+    await t.pumpAndSettle();
+    final wonders = find.textContaining('l’emporte');
+    final duel = find.textContaining('gagne le duel');
+    final x = [
+      for (final l in ['7 Wonders', 'Duel', 'Toutes'])
+        t.getTopLeft(find.text(l)).dx,
+    ];
+    expect(x, [...x]..sort());
+    expect((wonders.evaluate().length, duel.evaluate().length), (1, 0));
+    await t.tap(find.text('Duel'));
+    await t.pumpAndSettle();
+    expect((wonders.evaluate().length, duel.evaluate().length), (0, 1));
+    await t.tap(find.text('Toutes'));
+    await t.pumpAndSettle();
+    expect((wonders.evaluate().length, duel.evaluate().length), (1, 1));
+  });
+
   testWidgets('mauvais code expliqué, bon code accepté', (t) async {
     size(t, 390, 844);
     final store = await phone(FakeServer());
