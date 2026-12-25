@@ -123,21 +123,30 @@ void main() {
     expect(
       Stats(
         list,
-        const StatsFilter(kind: GameKind.wonders, baseOnly: true),
+        const StatsFilter(
+          kind: GameKind.wonders,
+          expansions: {Expansion.leaders: false, Expansion.cities: false},
+        ),
       ).games,
       1,
     );
     expect(
       Stats(
         list,
-        const StatsFilter(kind: GameKind.wonders, expansion: Expansion.cities),
+        const StatsFilter(
+          kind: GameKind.wonders,
+          expansions: {Expansion.cities: true},
+        ),
       ).games,
       1,
     );
     expect(
       Stats(
         list,
-        const StatsFilter(kind: GameKind.wonders, expansion: Expansion.armada),
+        const StatsFilter(
+          kind: GameKind.wonders,
+          expansions: {Expansion.armada: true},
+        ),
       ).games,
       0,
     );
@@ -185,5 +194,93 @@ void main() {
       wonders({'Raf ': {}, 'Alex': {}, 'Ju': {}}),
     ], all);
     expect(s.players.length, 3);
+  });
+
+  test('apparition : un plateau d’extension ne compte que ses parties', () {
+    Game g(List<Wonder> b, [Set<Expansion> ext = const {}]) =>
+        wonders({'Raf': {}, 'Alex': {}, 'Ju': {}}, ext: ext, boards: b);
+    final s = Stats([
+      g([Wonder.gizeh, Wonder.rhodes, Wonder.babylone]),
+      g([Wonder.gizeh, Wonder.olympie, Wonder.babylone]),
+      g([Wonder.byzance, Wonder.gizeh, Wonder.rhodes], {Expansion.cities}),
+      g([Wonder.rhodes, Wonder.olympie, Wonder.ephese], {Expansion.cities}),
+    ], all);
+    (int, int) of(Map<Wonder, Presence> m, Wonder w) =>
+        (m[w]!.seen, m[w]!.possible);
+    expect(of(s.presence, Wonder.gizeh), (3, 4));
+    expect(of(s.presence, Wonder.byzance), (1, 2));
+    expect(of(s.presence, Wonder.halicarnasse), (0, 4));
+    expect(s.presence.containsKey(Wonder.rome), isFalse);
+    final raf = s.players.firstWhere((p) => p.key == 'raf');
+    expect(of(raf.presence, Wonder.gizeh), (2, 4));
+    expect(byRate(raf.presence).first.key, anyOf(Wonder.gizeh, Wonder.byzance));
+  });
+
+  test('configuration gagnante avec et sans Armada', () {
+    const b = [Wonder.gizeh, Wonder.rhodes, Wonder.babylone];
+    const c = [Wonder.rhodes, Wonder.gizeh, Wonder.babylone];
+    final win = {
+      'Raf': {Category.military: 9},
+      'Alex': <Category, int>{},
+      'Ju': <Category, int>{},
+    };
+    final list = [
+      wonders(win, boards: b),
+      wonders(win, boards: c, ext: {Expansion.armada, Expansion.cities}),
+    ];
+    PlayerStats raf({required bool armada}) => Stats(
+      list,
+      all.only(Expansion.armada, present: armada)!,
+    ).players.firstWhere((p) => p.key == 'raf');
+    expect(raf(armada: false).favourite, Wonder.gizeh);
+    expect(raf(armada: true).favourite, Wonder.rhodes);
+    expect(raf(armada: true).setups.keys.single, (
+      Wonder.rhodes,
+      'Cities et Armada',
+    ));
+    expect(raf(armada: true).focus[Category.military]!.wins, 1);
+    const without = StatsFilter(
+      kind: GameKind.wonders,
+      expansions: {Expansion.armada: false},
+    );
+    expect(without.only(Expansion.armada, present: true), isNull);
+  });
+
+  test('pièces : le nombre de pièces, pas les points', () {
+    final s = Stats([
+      wonders({
+        'Raf': {Category.treasury: 20},
+        'Alex': {Category.treasury: 21},
+        'Ju': {},
+      }),
+    ], all);
+    expect((s.coins.points, s.coins.names), (21, 'Alex'));
+  });
+
+  test('records battus : comparés aux autres parties, jamais à elle-même', () {
+    final old = wonders({
+      'Raf': {Category.civil: 10},
+      'Alex': {Category.civil: 30, Category.treasury: 6},
+      'Ju': {},
+    });
+    final now = wonders({
+      'Raf': {Category.civil: 20},
+      'Alex': {Category.treasury: 9},
+      'Ju': {Category.civil: 40},
+    });
+    expect(brokenRecords([], now), isEmpty);
+    expect(brokenRecords([now], now), isEmpty);
+    expect(
+      [
+        for (final r in brokenRecords([old, now], now))
+          (r.player, r.label, r.value, r.before, r.holder),
+      ],
+      [
+        ('Ju', 'meilleur score', 40, 32, 'Alex'),
+        ('Raf', 'record personnel', 20, 10, null),
+        ('Alex', 'pièces', 9, 6, 'Alex'),
+        ('Ju', 'bâtiments civils', 40, 30, 'Alex'),
+      ],
+    );
   });
 }

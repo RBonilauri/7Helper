@@ -30,26 +30,28 @@ class StatsScreen extends StatefulWidget {
 
 class _StatsScreenState extends State<StatsScreen> {
   GameKind _kind = GameKind.wonders;
-  bool _base = false;
-  Expansion? _ext;
+  final Map<Expansion, bool> _ext = {};
   final Set<String> _hidden = {};
   bool _open = false;
 
-  StatsFilter get _filter => StatsFilter(
-    kind: _kind,
-    baseOnly: _base,
-    expansion: _ext,
-    hidden: {..._hidden},
-  );
+  StatsFilter get _filter =>
+      StatsFilter(kind: _kind, expansions: {..._ext}, hidden: {..._hidden});
 
-  String get _summary {
-    final parts = [
-      if (_base) 'jeu de base' else if (_ext != null) _ext!.label,
-      if (_hidden.isNotEmpty)
-        '${plural(_hidden.length, 'joueur')} masqué${_hidden.length > 1 ? 's' : ''}',
-    ];
-    return parts.isEmpty ? 'Filtres' : 'Filtres : ${parts.join(', ')}';
-  }
+  String get _summary => _hidden.isEmpty
+      ? 'Choisir les joueurs'
+      : '${plural(_hidden.length, 'joueur')} masqué${_hidden.length > 1 ? 's' : ''}';
+
+  /// Peu importe, puis avec, puis sans.
+  void _cycle(Expansion e) => setState(() {
+    switch (_ext[e]) {
+      case null:
+        _ext[e] = true;
+      case true:
+        _ext[e] = false;
+      case false:
+        _ext.remove(e);
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -88,12 +90,12 @@ class _StatsScreenState extends State<StatsScreen> {
                           selected: _kind == k,
                           onTap: () => setState(() {
                             _kind = k;
-                            _ext = null;
-                            _base = false;
+                            _ext.clear();
                           }),
                         ),
                     ],
                   ),
+                  ..._expansionFilter(),
                   Align(
                     alignment: Alignment.centerLeft,
                     child: TextButton.icon(
@@ -123,15 +125,14 @@ class _StatsScreenState extends State<StatsScreen> {
     );
   }
 
-  List<Widget> _filters() {
-    final names = <String, String>{};
-    for (final n in widget.store.knownNames) {
-      names.putIfAbsent(playerKey(n), () => n);
-    }
+  List<Widget> _expansionFilter() {
+    final list = Expansion.of(_kind);
+    final base = list.every((e) => _ext[e] == false);
     return [
+      const SizedBox(height: 16),
       const Text(
-        'Extensions',
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        'Extensions : touche pour avec, sans, ou peu importe',
+        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 6),
       Wrap(
@@ -139,41 +140,37 @@ class _StatsScreenState extends State<StatsScreen> {
         runSpacing: 8,
         children: [
           Choice(
-            label: 'Toutes les parties',
-            radio: true,
-            selected: !_base && _ext == null,
-            onTap: () => setState(() {
-              _base = false;
-              _ext = null;
-            }),
-          ),
-          Choice(
             label: 'Jeu de base',
             radio: true,
-            selected: _base,
+            selected: base,
             onTap: () => setState(() {
-              _base = true;
-              _ext = null;
+              _ext.clear();
+              if (!base) _ext.addAll({for (final e in list) e: false});
             }),
           ),
-          for (final e in Expansion.of(_kind))
+          for (final e in list)
             Choice(
-              label: e.label,
+              label: switch (_ext[e]) {
+                null => e.label,
+                true => 'Avec ${e.label}',
+                false => 'Sans ${e.label}',
+              },
               radio: true,
-              selected: _ext == e,
-              onTap: () => setState(() {
-                _base = false;
-                _ext = e;
-              }),
+              selected: !base && _ext[e] != null,
+              color: _ext[e] == false && !base ? C.clay : null,
+              onTap: () => _cycle(e),
             ),
         ],
       ),
-      const SizedBox(height: 14),
-      const Text(
-        'Joueurs',
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-      ),
-      const SizedBox(height: 6),
+    ];
+  }
+
+  List<Widget> _filters() {
+    final names = <String, String>{};
+    for (final n in widget.store.knownNames) {
+      names.putIfAbsent(playerKey(n), () => n);
+    }
+    return [
       Wrap(
         spacing: 8,
         runSpacing: 8,
@@ -240,6 +237,13 @@ class _StatsScreenState extends State<StatsScreen> {
         who: s.best.names,
         onTap: () => _openGame(s.best.game),
       ),
+      if (s.coins.points != null)
+        _Record(
+          label: 'Plus de pièces en fin de partie',
+          value: '${s.coins.points}',
+          who: s.coins.names,
+          onTap: () => _openGame(s.coins.game),
+        ),
       if (s.widest != null)
         _Record(
           label: 'Plus grand écart',
@@ -269,9 +273,18 @@ class _StatsScreenState extends State<StatsScreen> {
           ),
     ],
     if (s.wonders.isNotEmpty) ...[
-      const _Title('Plateaux'),
+      const _Title('Victoires par plateau'),
       for (final e in ranked(s.wonders))
         _TallyRow(glyph: e.key.glyph, label: e.key.label, tally: e.value),
+    ],
+    if (s.presence.isNotEmpty) ...[
+      const _Title('Apparition des plateaux'),
+      const Text(
+        'Part des parties où le plateau était sur la table. Ceux d’une extension ne comptent que les parties avec elle.',
+        style: TextStyle(fontSize: 16),
+      ),
+      const SizedBox(height: 8),
+      for (final e in byRate(s.presence)) _PresenceRow(e.key, e.value),
     ],
   ];
 }
@@ -291,10 +304,7 @@ class PlayerScreen extends StatelessWidget {
       child: ListenableBuilder(
         listenable: store,
         builder: (context, _) {
-          final p = Stats(
-            store.games,
-            filter,
-          ).players.where((p) => p.key == playerId).firstOrNull;
+          final p = _of(filter);
           return Scaffold(
             body: SafeArea(
               bottom: false,
@@ -325,6 +335,21 @@ class PlayerScreen extends StatelessWidget {
       ),
     );
   }
+
+  PlayerStats? _of(StatsFilter? f) => f == null
+      ? null
+      : Stats(
+          store.games,
+          f,
+        ).players.where((p) => p.key == playerId).firstOrNull;
+
+  /// Ce qui lui réussit, avec puis sans Armada.
+  List<Widget> _maritime() => [
+    const _Title('Ce qui lui réussit'),
+    for (final present in [true, false])
+      if (filter.only(Expansion.armada, present: present) case final f?)
+        _BestSetup(present ? 'Avec Armada' : 'Sans Armada', _of(f)),
+  ];
 
   String _explain(PlayerStats p) {
     if (!p.hasStyle) {
@@ -400,8 +425,39 @@ class PlayerScreen extends StatelessWidget {
             night: night,
           ),
       ],
+      if (filter.kind == GameKind.wonders) ..._maritime(),
+      if (p.setups.isNotEmpty) ...[
+        const _Title('Ses configurations'),
+        for (final e in ranked(p.setups).take(8))
+          _TallyRow(
+            glyph: e.key.$1.glyph,
+            label: '${e.key.$1.label}, ${e.key.$2}',
+            tally: e.value,
+          ),
+      ],
+      if (p.focus.isNotEmpty) ...[
+        const _Title('Selon sa catégorie forte'),
+        const Text(
+          'La catégorie qui a le plus creusé l’écart avec les autres.',
+          style: TextStyle(fontSize: 16),
+        ),
+        for (final e in ranked(p.focus))
+          _TallyRow(
+            glyph: e.key.glyph,
+            label: e.key.label,
+            tally: e.value,
+            color: _tint(e.key, night: night),
+          ),
+      ],
       if (p.bestBy.isNotEmpty) ...[
         const _Title('Ses records'),
+        if (p.coins.points != null)
+          _Record(
+            label: 'Pièces en fin de partie',
+            value: '${p.coins.points}',
+            who: frenchDate(p.coins.game.playedAt),
+            onTap: () => open(p.coins.game),
+          ),
         for (final (c, _) in style)
           if (p.bestBy[c] case final Best b)
             _Record(
@@ -425,6 +481,13 @@ class PlayerScreen extends StatelessWidget {
           ),
         for (final e in ranked(p.wonders))
           _TallyRow(glyph: e.key.glyph, label: e.key.label, tally: e.value),
+        const _Title('Plateaux reçus'),
+        const Text(
+          'Part de ses parties avec ce plateau.',
+          style: TextStyle(fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        for (final e in byRate(p.presence)) _PresenceRow(e.key, e.value),
       ],
       const _Title('Selon les extensions'),
       for (final e in ranked(p.expansions))
@@ -522,7 +585,13 @@ class _Record extends StatelessWidget {
 }
 
 class _TallyRow extends StatelessWidget {
-  const new({required this.label, required this.tally, this.glyph});
+  const new({
+    required this.label,
+    required this.tally,
+    this.glyph,
+    this.color = C.clay,
+  });
+  final Color color;
   final String label;
   final Tally tally;
   final Glyph? glyph;
@@ -533,7 +602,7 @@ class _TallyRow extends StatelessWidget {
     child: Row(
       children: [
         if (glyph != null) ...[
-          GlyphIcon(glyph!, color: C.clay, size: 28),
+          GlyphIcon(glyph!, color: color, size: 28),
           const SizedBox(width: 12),
         ],
         Expanded(
@@ -673,6 +742,129 @@ class _StyleRow extends StatelessWidget {
                 child: Text(
                   withSign(gap),
                   style: strong.copyWith(fontSize: 17),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Meilleur plateau, meilleure configuration et meilleure catégorie d'un
+/// joueur dans un groupe de parties.
+class _BestSetup extends StatelessWidget {
+  const new(this.title, this.stats);
+  final String title;
+  final PlayerStats? stats;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = stats;
+    (String, Tally)? top<K>(Map<K, Tally> m, String Function(K) name) {
+      final won = ranked(m).where((e) => e.value.wins > 0).firstOrNull;
+      return won == null ? null : (name(won.key), won.value);
+    }
+
+    final lines = p == null
+        ? const <(String, (String, Tally)?)>[]
+        : [
+            ('Plateau', top(p.wonders, (w) => w.label)),
+            (
+              'Plateau et extensions',
+              top(p.setups, (s) => '${s.$1.label}, ${s.$2}'),
+            ),
+            ('Catégorie forte', top(p.focus, (c) => c.label)),
+          ];
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: C.paper,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: display.copyWith(fontSize: 21)),
+          Text(
+            p == null ? 'Aucune partie pour l’instant.' : winsOf(p.all),
+            style: const TextStyle(fontSize: 16),
+          ),
+          if (p != null && p.all.wins > 0)
+            for (final (label, best) in lines)
+              if (best != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(label, style: const TextStyle(fontSize: 15)),
+                      Text(best.$1, style: strong.copyWith(fontSize: 18)),
+                      Text(
+                        winsOf(best.$2),
+                        style: const TextStyle(fontSize: 16),
+                      ),
+                    ],
+                  ),
+                ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PresenceRow extends StatelessWidget {
+  const new(this.wonder, this.presence);
+  final Wonder wonder;
+  final Presence presence;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = DefaultTextStyle.of(context).style.color!;
+    return MergeSemantics(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            GlyphIcon(wonder.glyph, color: C.clay, size: 28),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(wonder.label, style: strong.copyWith(fontSize: 18)),
+                  const SizedBox(height: 4),
+                  Container(
+                    width: double.infinity,
+                    color: color.withValues(alpha: .15),
+                    alignment: Alignment.centerLeft,
+                    height: 8,
+                    child: FractionallySizedBox(
+                      widthFactor: presence.rate,
+                      child: Container(height: 8, color: C.clay),
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    presence.seen == 0
+                        ? 'jamais en ${plural(presence.possible, 'partie')}'
+                        : '${presence.seen} fois sur ${presence.possible}',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              width: 76,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  percent(presence.rate),
+                  style: display.copyWith(fontSize: 24),
                 ),
               ),
             ),
