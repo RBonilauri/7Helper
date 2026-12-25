@@ -54,6 +54,14 @@ class _SetupScreenState extends State<SetupScreen> {
     }
   });
 
+  /// Un plateau différent pour chacun, parmi ceux des extensions cochées.
+  void _draw() => setState(() {
+    final boards = _wonders..shuffle();
+    for (final (i, p) in _all.indexed) {
+      p.wonder = boards[i];
+    }
+  });
+
   Future<void> _edit(int i) async {
     await showModalBottomSheet<void>(
       context: context,
@@ -171,7 +179,13 @@ class _SetupScreenState extends State<SetupScreen> {
                         first: i == 0,
                         onTap: () => _edit(i),
                       ),
-                    const SizedBox(height: 12),
+                    if (!_duel)
+                      OutlinedButton.icon(
+                        onPressed: _draw,
+                        icon: const Icon(Icons.casino_outlined),
+                        label: const Text('Tirer les plateaux au sort'),
+                      ),
+                    const SizedBox(height: 20),
                     Text('Extensions', style: display.copyWith(fontSize: 24)),
                     const SizedBox(height: 10),
                     Wrap(

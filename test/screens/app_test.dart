@@ -253,12 +253,12 @@ void main() {
     await t.pumpAndSettle();
     expect(find.text('Meilleur score'), findsOneWidget);
     expect(find.text('Prénom très long 6'), findsWidgets);
-    await t.tap(find.text('Filtres'));
+    await t.tap(find.text('Choisir les joueurs'));
     await t.pumpAndSettle();
     await t.tap(find.widgetWithText(Choice, 'Prénom très long 6'));
     await t.pumpAndSettle();
     // Il ne reste que la case décochée et les titres de parties qu'il a gagnées.
-    expect(find.text('Filtres : 1 joueur masqué'), findsOneWidget);
+    expect(find.text('1 joueur masqué'), findsOneWidget);
     expect(find.text('Prénom très long 6'), findsOneWidget);
     await t.tap(find.text('Jeu de base'));
     await t.pumpAndSettle();
@@ -266,7 +266,19 @@ void main() {
       find.text('Aucune partie enregistrée avec ces choix.'),
       findsOneWidget,
     );
-    await t.tap(find.text('Toutes les parties'));
+    await t.tap(find.text('Jeu de base'));
+    await t.pumpAndSettle();
+    // Peu importe, avec, sans, puis peu importe.
+    await t.tap(find.widgetWithText(Choice, 'Armada'));
+    await t.pumpAndSettle();
+    expect(find.text('Meilleur score'), findsOneWidget);
+    await t.tap(find.widgetWithText(Choice, 'Avec Armada'));
+    await t.pumpAndSettle();
+    expect(
+      find.text('Aucune partie enregistrée avec ces choix.'),
+      findsOneWidget,
+    );
+    await t.tap(find.widgetWithText(Choice, 'Sans Armada'));
     await t.pumpAndSettle();
     await t.tap(find.text('Prénom très long 0').last);
     await t.pumpAndSettle();
@@ -278,6 +290,46 @@ void main() {
     await t.tap(find.text('record'));
     await t.pumpAndSettle();
     expect(find.text('Plateaux'), findsOneWidget);
+  });
+
+  testWidgets('tirage au sort : des plateaux différents, puis gardés', (
+    t,
+  ) async {
+    size(t, 800, 1600);
+    final store = await phone(FakeServer());
+    await t.pumpWidget(MaterialApp(home: SetupScreen(store, GameKind.wonders)));
+    await t.pumpAndSettle();
+    final seen = <Wonder>{};
+    for (var i = 0; i < 40; i++) {
+      await t.tap(find.text('Tirer les plateaux au sort'));
+      await t.pump();
+    }
+    await t.pumpAndSettle();
+    await t.tap(find.text('Compter les points'));
+    await t.pumpAndSettle();
+    for (final p in store.draft!.players) {
+      expect(p.wonder!.expansion, isNull);
+      expect(seen.add(p.wonder!), isTrue);
+    }
+    expect(seen.length, 3);
+  });
+
+  testWidgets('record battu annoncé avant l’enregistrement seulement', (
+    t,
+  ) async {
+    size(t, 800, 2400);
+    final store = await phone(FakeServer());
+    await store.save(sample('avant'));
+    final g = sample('apres', civil: 25);
+    await t.pumpWidget(MaterialApp(home: ResultScreen(store, g, saved: false)));
+    await t.pumpAndSettle();
+    expect(find.text('Records battus'), findsOneWidget);
+    expect(find.text('Raf, meilleur score : 25'), findsOneWidget);
+    await t.pumpWidget(
+      MaterialApp(key: UniqueKey(), home: ResultScreen(store, g, saved: true)),
+    );
+    await t.pumpAndSettle();
+    expect(find.text('Records battus'), findsNothing);
   });
 
   testWidgets('mauvais code expliqué, bon code accepté', (t) async {

@@ -5,6 +5,7 @@ import 'package:helper7/data/store.dart';
 import 'package:helper7/domain/categories.dart';
 import 'package:helper7/domain/game.dart';
 import 'package:helper7/domain/score.dart';
+import 'package:helper7/domain/stats.dart';
 import 'package:helper7/screens/duel.dart';
 import 'package:helper7/screens/score.dart';
 import 'package:helper7/theme.dart';
@@ -190,6 +191,7 @@ class ResultScreen extends StatelessWidget {
                         ),
                       ),
                     ),
+                    if (!saved) _Broken(brokenRecords(store.games, game)),
                     if (saved) _Details(game: game, order: order),
                     if (saved && game.note.isNotEmpty)
                       Padding(
@@ -602,4 +604,67 @@ class _NoteSheetState extends State<_NoteSheet> {
       ),
     ),
   );
+}
+
+/// Annonce les records que la partie vient de battre.
+class _Broken extends StatelessWidget {
+  const new(this.records);
+  final List<BrokenRecord> records;
+
+  static const _shown = 5;
+
+  @override
+  Widget build(BuildContext context) {
+    if (records.isEmpty) return const SizedBox.shrink();
+    final more = records.length - _shown;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: C.gold,
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(color: C.ink, fontSize: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.emoji_events, color: C.ink),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    records.length > 1 ? 'Records battus' : 'Record battu',
+                    style: display.copyWith(fontSize: 24, color: C.ink),
+                  ),
+                ),
+              ],
+            ),
+            for (final r in records.take(_shown))
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('${r.player}, ${r.label} : ${r.value}', style: strong),
+                    Text(
+                      r.holder == null
+                          ? 'Avant : ${r.before}'
+                          : 'Avant : ${r.before} par ${r.holder}',
+                      style: const TextStyle(fontSize: 16),
+                    ),
+                  ],
+                ),
+              ),
+            if (more > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text('Et $more ${more > 1 ? 'autres' : 'autre'}'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
